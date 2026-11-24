@@ -21,9 +21,11 @@ const DEFAULT_IMAGE =
 // ==========================================
 
 const homeView = document.getElementById("homeView");
+const ordersView = document.getElementById("ordersView");
 const foodsView = document.getElementById("foodsView");
 
 const homeNav = document.getElementById("homeNav");
+const ordersNav = document.getElementById("ordersNav");
 const foodsNav = document.getElementById("foodsNav");
 
 const topEyebrow = document.getElementById("topEyebrow");
@@ -91,6 +93,17 @@ let selectedFilter = "all";
 let editingProductId = null;
 
 let loadingProducts = false;
+let loadingOrders = false;
+let updatingOrder = false;
+let orderFilter = "all";
+let staffOrders = [];
+const orderFilters = ["all", "Pending", "Preparing", "Ready", "Completed"];
+const orderActions = {
+    Pending: ["Preparing", "Start Preparing"],
+    Preparing: ["Ready", "Mark Ready"],
+    Ready: ["Completed", "Mark Completed"]
+};
+const orderMoney = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
 
 
 // ==========================================
@@ -100,10 +113,12 @@ let loadingProducts = false;
 function showView(view) {
 
     const isHome = view === "home";
+    const isOrders = view === "orders";
     const isFoods = view === "foods";
     const isProfile = view === "profile";
 
     homeView.classList.toggle("hidden", !isHome);
+    ordersView.classList.toggle("hidden", !isOrders);
     foodsView.classList.toggle("hidden", !isFoods);
 
     document.getElementById("profileView")
@@ -112,6 +127,8 @@ function showView(view) {
     const profileNav = document.getElementById("profileNav");
 
     homeNav.classList.toggle("active", isHome);
+    ordersNav.classList.toggle("active", isOrders);
+    ordersNav.setAttribute("aria-current", isOrders ? "page" : "false");
     foodsNav.classList.toggle("active", isFoods);
     profileNav.classList.toggle("active", isProfile);
 
@@ -135,10 +152,16 @@ function showView(view) {
 
     topTitle.textContent =
         isFoods ? "Food Management"
+        : isOrders ? "Order Management"
         : isProfile ? "My Profile"
         : "Staff Dashboard";
 
     window.scrollTo(0, 0);
+
+    if (isHome || isOrders) {
+        if (isOrders) renderStaffOrders();
+        loadStaffOrders();
+    }
 
     if (isFoods) {
         loadProducts();
@@ -156,7 +179,7 @@ function navigateTo(view) {
     const hash = `#${view}`;
 
     if (window.location.hash === hash) {
-        showView(view);
+        loadViewFromURL();
     } else {
         window.location.hash = hash;
     }
@@ -169,6 +192,10 @@ function loadViewFromURL() {
 
     if (hash === "#foods") {
         showView("foods");
+    } else if (hash === "#orders" || hash.startsWith("#orders/")) {
+        const filter = hash.split("/")[1];
+        orderFilter = orderFilters.includes(filter) ? filter : "all";
+        showView("orders");
     } else if (hash === "#profile") {
         showView("profile");
     } else {
@@ -188,6 +215,17 @@ document.getElementById("staffProfileShortcut")
 
 homeNav.addEventListener("click", () => {
     navigateTo("home");
+});
+
+ordersNav.addEventListener("click", () => navigateTo("orders"));
+document.getElementById("manageOrdersBtn")
+    .addEventListener("click", () => navigateTo("orders"));
+document.getElementById("refreshOrders")
+    .addEventListener("click", loadStaffOrders);
+
+document.querySelectorAll("[data-order-link], [data-order-filter]").forEach(button => {
+    const filter = button.dataset.orderLink ?? button.dataset.orderFilter;
+    button.addEventListener("click", () => navigateTo(filter === "all" ? "orders" : `orders/${filter}`));
 });
 
 foodsNav.addEventListener("click", () => {
@@ -233,11 +271,202 @@ async function requireStaff() {
             .single();
 
     if (profileError || profile?.role !== "Staff") {
-        throw new Error("Only Staff can manage products.");
+        throw new Error("Only Staff can access this feature.");
     }
 
     return data.user;
 
+}
+
+// Staff order history uses the existing read policies on all three tables.
+async function loadStaffOrders() {
+    if (loadingOrders || updatingOrder) return;
+    loadingOrders = true;
+
+    const countStatus = document.getElementById("orderCountStatus");
+    const listStatus = document.getElementById("staffOrderStatus");
+    const refreshButton = document.getElementById("refreshOrders");
+    countStatus.hidden = true;
+    listStatus.textContent = "Loading orders…";
+    refreshButton.disabled = true;
+
+    try {
+        await requireStaff();
+        const orders = [];
+        const pageSize = 100;
+        for (let offset = 0; ; offset += pageSize) {
+            const { data, error } = await supabase.from("orders")
+                .select("order_id, order_status, total_amount, created_at")
+                .order("created_at", { ascending: false })
+                .order("order_id", { ascending: false })
+                .range(offset, offset + pageSize - 1);
+            if (error) throw error;
+            orders.push(...data);
+            if (data.length < pageSize) break;
+        }
+
+        const orderIds = orders.map(order => order.order_id);
+        const itemsByOrder = new Map(orderIds.map(id => [id, []]));
+        const paymentsByOrder = new Map();
+        const customersByOrder = new Map();
+        const productIds = new Set();
+        for (let offset = 0; offset < orderIds.length; offset += pageSize) {
+            const ids = orderIds.slice(offset, offset + pageSize);
+            const [items, payments, customers] = await Promise.all([
+                supabase.from("order_items")
+                    .select("order_id, product_id, product_name, quantity, unit_price").in("order_id", ids),
+                supabase.from("payments")
+                    .select("order_id, payment_method, payment_status, is_simulated").in("order_id", ids),
+                supabase.rpc("staff_order_customer_names", { p_order_ids: ids })
+            ]);
+            if (items.error) throw items.error;
+            if (payments.error) throw payments.error;
+            for (const item of items.data) {
+                itemsByOrder.get(item.order_id).push(item);
+                if (item.product_id) productIds.add(item.product_id);
+            }
+            for (const payment of payments.data) paymentsByOrder.set(payment.order_id, payment);
+            if (customers.error) console.error("Unable to load order customer names:", customers.error);
+            for (const customer of customers.data ?? []) customersByOrder.set(customer.order_id, customer.full_name);
+        }
+
+        const photos = new Map();
+        const photoIds = [...productIds];
+        for (let offset = 0; offset < photoIds.length; offset += pageSize) {
+            const { data, error } = await supabase.from("products")
+                .select("product_id, image_path").in("product_id", photoIds.slice(offset, offset + pageSize));
+            if (error) console.error("Unable to load order item photos:", error);
+            for (const product of data ?? []) photos.set(product.product_id, product.image_path);
+        }
+
+        staffOrders = orders.map(order => ({ ...order, items: itemsByOrder.get(order.order_id),
+            photos,
+            payment: paymentsByOrder.get(order.order_id), customer: customersByOrder.get(order.order_id) }));
+        for (const counter of document.querySelectorAll("[data-order-count]")) {
+            const status = counter.dataset.orderCount;
+            counter.textContent = status === "all" ? orders.length
+                : orders.filter(order => order.order_status === status).length;
+        }
+        renderStaffOrders();
+    } catch (error) {
+        console.error("Unable to load staff orders:", error);
+        staffOrders = [];
+        document.getElementById("staffOrderList").replaceChildren();
+        for (const counter of document.querySelectorAll("[data-order-count]")) counter.textContent = "—";
+        countStatus.textContent = "Unable to load orders. Open Manage Orders to retry.";
+        countStatus.hidden = false;
+        listStatus.textContent = "Unable to load orders. Try refreshing.";
+    } finally {
+        loadingOrders = false;
+        refreshButton.disabled = false;
+    }
+}
+
+function renderStaffOrders() {
+    document.querySelectorAll("[data-order-filter]").forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.orderFilter === orderFilter));
+    });
+    const visibleOrders = staffOrders.filter(order => orderFilter === "all" || order.order_status === orderFilter);
+    document.getElementById("staffOrderList").replaceChildren(...visibleOrders.map(createStaffOrderCard));
+    document.getElementById("staffOrderStatus").textContent = visibleOrders.length ? "" : "No orders in this view.";
+}
+
+function createStaffOrderCard(order) {
+    const card = document.createElement("article");
+    card.className = "panel staff-order";
+    const code = `ORD-${order.order_id.slice(0, 8).toUpperCase()}`;
+    card.innerHTML = '<header class="staff-order-line"><h3></h3><span class="order-badge"></span></header>'
+        + '<p class="order-customer"></p><ul></ul><div class="staff-order-line order-payment"><span></span><strong></strong></div>'
+        + '<div class="order-actions"></div>';
+    card.querySelector("h3").textContent = code;
+    const badge = card.querySelector(".order-badge");
+    badge.dataset.status = order.order_status;
+    badge.textContent = order.order_status;
+    card.querySelector(".order-customer").textContent = [
+        order.customer, new Date(order.created_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" })
+    ].filter(Boolean).join(" · ");
+    for (const item of order.items) {
+        const row = document.createElement("li");
+        row.className = "staff-order-item";
+        const image = document.createElement("img");
+        image.className = "staff-order-photo";
+        image.alt = "";
+        image.loading = "lazy";
+        image.addEventListener("error", () => { image.src = DEFAULT_IMAGE; }, { once: true });
+        image.src = getProductImage(order.photos.get(item.product_id));
+        const name = document.createElement("span");
+        name.textContent = `${item.quantity} × ${item.product_name}`;
+        const amount = document.createElement("strong");
+        amount.textContent = orderMoney.format(Number(item.unit_price) * item.quantity);
+        row.append(image, name, amount);
+        card.querySelector("ul").appendChild(row);
+    }
+    const payment = order.payment;
+    card.querySelector(".order-payment span").textContent = payment
+        ? `${payment.payment_method} · ${payment.payment_status}${payment.is_simulated ? " (simulated)" : ""}`
+        : "No payment recorded";
+    card.querySelector(".order-payment strong").textContent = orderMoney.format(order.total_amount);
+
+    const actions = card.querySelector(".order-actions");
+    const next = orderActions[order.order_status];
+    if (!next) return card;
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "order-cancel";
+    cancel.textContent = "Cancel";
+    cancel.addEventListener("click", () => {
+        if (window.confirm(`Cancel ${code}?`)) changeOrderStatus(order, "Cancelled", actions);
+    });
+    actions.appendChild(cancel);
+
+    if (order.order_status === "Ready") {
+        const verify = document.createElement("button");
+        verify.type = "button";
+        verify.className = "order-verify";
+        verify.textContent = "Verify Ticket";
+        verify.addEventListener("click", () => {
+            const reference = window.prompt("Enter the full order reference from the customer's digital ticket.");
+            if (reference === null) return;
+            const matches = reference.trim().toLowerCase() === order.order_id.toLowerCase();
+            document.getElementById("staffOrderFeedback").textContent = matches
+                ? `Ticket matches ${code}.` : `Ticket does not match ${code}.`;
+        });
+        actions.appendChild(verify);
+    }
+
+    const advance = document.createElement("button");
+    advance.type = "button";
+    advance.textContent = next[1];
+    advance.addEventListener("click", () => changeOrderStatus(order, next[0], actions));
+    actions.appendChild(advance);
+    return card;
+}
+
+async function changeOrderStatus(order, status, actions) {
+    const feedback = document.getElementById("staffOrderFeedback");
+    if (updatingOrder || loadingOrders) {
+        feedback.textContent = "Wait for the current order operation to finish.";
+        return;
+    }
+    updatingOrder = true;
+    const buttons = actions.querySelectorAll("button");
+    buttons.forEach(button => { button.disabled = true; });
+    feedback.textContent = "Updating order…";
+    try {
+        const { error } = await supabase.rpc("staff_update_order_status", {
+            p_order_id: order.order_id, p_expected_status: order.order_status, p_next_status: status
+        });
+        if (error) throw error;
+        order.order_status = status;
+        feedback.textContent = `Order moved to ${status}.`;
+    } catch (error) {
+        console.error("Unable to update order status:", error);
+        feedback.textContent = error.code === "P0001" ? error.message : "Unable to update order status.";
+    } finally {
+        updatingOrder = false;
+        buttons.forEach(button => { button.disabled = false; });
+        await loadStaffOrders();
+    }
 }
 
 

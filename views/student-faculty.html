@@ -183,24 +183,73 @@
 
         <!-- CART -->
         <section id="cart-page" class="page secondary-page" hidden>
-            <div class="section-title"><h2>My Cart</h2><p>Review the items you want to order.</p></div>
+            <div class="section-title"><h2>My Cart</h2><p id="cart-item-label" aria-live="polite"></p></div>
             <div id="empty-cart" class="empty-panel">
                 <div class="empty-panel-icon" aria-hidden="true">🛒</div>
                 <h3>Your cart is empty</h3>
                 <p>Browse the menu when products become available.</p>
                 <button type="button" id="browse-menu-btn" class="primary-btn">Browse Menu</button>
             </div>
-            <div id="cart-items" hidden></div>
-            <div id="cart-summary" class="cart-summary" hidden>
-                <h3>Total: ₱<span id="cart-total">0.00</span></h3>
-                <button type="button" id="checkout-button" class="primary-btn">Checkout</button>
+            <div class="cart-layout">
+                <div id="cart-items" hidden></div>
+                <div id="cart-summary" class="cart-summary" hidden>
+                    <div class="checkout-card">
+                        <div class="checkout-line"><span>Subtotal</span><span id="cart-subtotal"></span></div>
+                        <div class="checkout-line checkout-total"><strong>Total</strong><strong id="cart-total"></strong></div>
+                    </div>
+                    <button type="button" id="checkout-button" class="primary-btn"></button>
+                </div>
             </div>
+        </section>
+
+        <section id="payment-page" class="page secondary-page" hidden>
+            <div class="checkout-heading">
+                <button type="button" class="checkout-back" data-page="cart" aria-label="Back to cart">←</button>
+                <h2>Payment</h2>
+            </div>
+            <div class="checkout-card payment-total"><span>Total amount</span><strong id="payment-total"></strong></div>
+            <form id="payment-form">
+                <fieldset id="payment-options">
+                    <legend>Select payment method</legend>
+                    <label class="checkout-card payment-choice"><span aria-hidden="true">💵</span><strong>Cash at Counter</strong><input name="payment" type="radio" value="Cash" required></label>
+                    <label class="checkout-card payment-choice"><span aria-hidden="true">💙</span><strong>GCash</strong><input name="payment" type="radio" value="GCash"></label>
+                    <label class="checkout-card payment-choice"><span aria-hidden="true">💚</span><strong>Maya</strong><input name="payment" type="radio" value="Maya"></label>
+                    <label class="checkout-card payment-choice"><span aria-hidden="true">🏦</span><strong>GoTyme Bank</strong><input name="payment" type="radio" value="GoTyme"></label>
+                </fieldset>
+                <p class="payment-note">All payment methods are simulated. No money will be collected.</p>
+                <div id="checkout-status" role="status"></div>
+                <button type="submit" id="confirm-payment" class="primary-btn" disabled>Select a payment method</button>
+            </form>
+        </section>
+
+        <section id="ticket-page" class="page secondary-page" hidden>
+            <div class="checkout-heading"><h2>Digital Ticket</h2></div>
+            <article class="checkout-card digital-ticket">
+                <header>
+                    <p>STI Café Global City</p>
+                    <h3 id="ticket-code"></h3>
+                    <p role="status">✓ Simulated payment confirmed</p>
+                </header>
+                <div class="ticket-body">
+                    <h4>Order items</h4>
+                    <ul id="ticket-items"></ul>
+                    <div class="checkout-line checkout-total"><strong>Total</strong><strong id="ticket-total"></strong></div>
+                </div>
+                <dl class="ticket-details">
+                    <div><dt>Payment</dt><dd id="ticket-payment"></dd></div>
+                    <div><dt>Order status at checkout</dt><dd id="ticket-status"></dd></div>
+                    <div><dt>Date and time</dt><dd id="ticket-date"></dd></div>
+                    <div><dt>Order reference</dt><dd id="ticket-reference"></dd></div>
+                </dl>
+            </article>
+            <button type="button" class="primary-btn ticket-new-order" data-page="home">New Order</button>
         </section>
 
         <!-- ORDERS -->
         <section id="orders-page" class="page secondary-page" hidden>
             <div class="section-title"><h2>My Orders</h2><p>See your cafeteria order history.</p></div>
             <div id="orders-list" class="empty-panel"><div class="empty-panel-icon" aria-hidden="true">▤</div><h3>No orders yet</h3><p>Your orders will appear here after you place one.</p></div>
+            <div id="latest-order" class="checkout-card" hidden><button type="button" class="primary-btn" data-page="ticket">View latest digital ticket</button></div>
         </section>
 
         <!-- ALERTS -->

@@ -58,6 +58,13 @@ const cartSummary =
 const cartTotal =
     document.getElementById("cart-total");
 
+const checkoutButton = document.getElementById("checkout-button");
+const checkoutStatus = document.getElementById("checkout-status");
+const paymentForm = document.getElementById("payment-form");
+const paymentOptions = document.getElementById("payment-options");
+const confirmPayment = document.getElementById("confirm-payment");
+const currency = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
+
 const logoutButton =
     document.getElementById("logout-btn");
 
@@ -69,6 +76,9 @@ const logoutButton =
 let products = [];
 
 let cart = [];
+let checkoutPending = false;
+let checkoutOrderId = null;
+let latestTicket = null;
 
 let selectedCategory = "All";
 
@@ -87,6 +97,9 @@ let selectedQuantity = 1;
 
 function showPage(pageName) {
 
+    if (pageName === "payment" && !cart.length) return;
+    if (pageName === "ticket" && !latestTicket) return;
+
     const selectedPage =
         document.getElementById(`${pageName}-page`);
 
@@ -102,7 +115,7 @@ function showPage(pageName) {
 
         button.classList.toggle(
             "active",
-            button.dataset.page === pageName
+            button.dataset.page === (pageName === "payment" ? "cart" : pageName === "ticket" ? "orders" : pageName)
         );
 
     });
@@ -414,7 +427,7 @@ document.getElementById("increase-quantity")
 document.getElementById("details-add-cart")
     ?.addEventListener("click", () => {
 
-        if (!selectedFood || !selectedFood.is_available) {
+        if (checkoutOrderId || !selectedFood || !selectedFood.is_available) {
             return;
         }
 
@@ -509,6 +522,8 @@ card.addEventListener("click", () => {
 
     // Prevent opening Food Details
     event.stopPropagation();
+
+    if (checkoutOrderId) return;
 
     // Add one food item to cart
     addToCart(product);
@@ -656,6 +671,8 @@ searchInput.addEventListener("input", () => {
 
 function addToCart(product) {
 
+    if (checkoutOrderId) return;
+
     // CHECK IF PRODUCT IS ALREADY IN CART
 
     const existingItem = cart.find(item =>
@@ -675,6 +692,7 @@ function addToCart(product) {
             product_name: product.product_name,
 
             price: Number(product.price),
+            image_path: product.image_path,
 
             quantity: 1
 
@@ -714,6 +732,8 @@ function updateCartCount() {
 function renderCart() {
 
     cartItems.replaceChildren();
+    const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+    document.getElementById("cart-item-label").textContent = `${count} ${count === 1 ? "item" : "items"}`;
 
     if (cart.length === 0) {
 
@@ -741,6 +761,12 @@ function renderCart() {
         const row = document.createElement("div");
         row.className = "cart-row";
 
+        const image = document.createElement("img");
+        image.className = "cart-photo";
+        image.src = getProductImage(item.image_path);
+        image.alt = "";
+        image.addEventListener("error", () => { image.src = DEFAULT_FOOD_IMAGE; }, { once: true });
+
         const info = document.createElement("div");
         info.className = "cart-row-info";
 
@@ -750,16 +776,44 @@ function renderCart() {
         const details = document.createElement("span");
 
         details.textContent =
-            `₱${item.price.toFixed(2)} × ${item.quantity}`;
+            `${currency.format(item.price)} each`;
 
         info.appendChild(name);
         info.appendChild(details);
 
+        const quantity = document.createElement("div");
+        quantity.className = "cart-quantity";
+        const quantityLabel = document.createElement("span");
+        quantityLabel.textContent = item.quantity;
+        const decrease = document.createElement("button");
+        const increase = document.createElement("button");
+        for (const [button, delta, label] of [[decrease, -1, "Decrease"], [increase, 1, "Increase"]]) {
+            button.type = "button";
+            button.textContent = delta < 0 ? "−" : "+";
+            button.setAttribute("aria-label", `${label} quantity of ${item.product_name}`);
+            button.disabled = Boolean(checkoutOrderId) || (delta < 0 && item.quantity === 1);
+            button.addEventListener("click", () => {
+                if (checkoutOrderId || (delta < 0 && item.quantity === 1)) return;
+                item.quantity += delta;
+                renderCart();
+                const replacement = cartItems.children[cart.indexOf(item)];
+                const changedButton = replacement.querySelectorAll(".cart-quantity button")[delta < 0 ? 0 : 1];
+                (changedButton.disabled ? replacement.querySelector(".remove-cart-btn") : changedButton).focus();
+            });
+        }
+        quantity.append(decrease, quantityLabel, increase);
+        info.appendChild(quantity);
+
+        const actions = document.createElement("div");
+        actions.className = "cart-row-actions";
+        const lineTotal = document.createElement("strong");
+        lineTotal.textContent = currency.format(Math.round(item.price * 100) * item.quantity / 100);
         const removeButton = document.createElement("button");
 
         removeButton.type = "button";
         removeButton.className = "remove-cart-btn";
         removeButton.textContent = "Remove";
+        removeButton.disabled = Boolean(checkoutOrderId);
 
         removeButton.addEventListener("click", () => {
 
@@ -767,8 +821,8 @@ function renderCart() {
 
         });
 
-        row.appendChild(info);
-        row.appendChild(removeButton);
+        actions.append(lineTotal, removeButton);
+        row.append(image, info, actions);
 
         cartItems.appendChild(row);
 
@@ -776,13 +830,10 @@ function renderCart() {
 
     // CALCULATE TOTAL
 
-    const total = cart.reduce(
-        (sum, item) =>
-            sum + item.price * item.quantity,
-        0
-    );
-
-    cartTotal.textContent = total.toFixed(2);
+    const formattedTotal = currency.format(getCartTotalCents() / 100);
+    cartTotal.textContent = formattedTotal;
+    document.getElementById("cart-subtotal").textContent = formattedTotal;
+    checkoutButton.textContent = checkoutOrderId ? "Return to payment" : `Checkout · ${formattedTotal}`;
 
     updateCartCount();
 
@@ -794,6 +845,8 @@ function renderCart() {
 // ==========================================
 
 function removeFromCart(productId) {
+
+    if (checkoutOrderId) return;
 
     cart = cart.filter(item =>
         item.product_id !== productId
@@ -807,24 +860,113 @@ function removeFromCart(productId) {
 
 
 // ==========================================
-// CHECKOUT PLACEHOLDER
+// CHECKOUT
 // ==========================================
 
-document.getElementById("checkout-button")
-    .addEventListener("click", () => {
+function getCartTotalCents() {
+    return cart.reduce(
+        (sum, item) => sum + Math.round(item.price * 100) * item.quantity,
+        0
+    );
+}
 
-        if (cart.length === 0) {
+function updatePaymentButton() {
+    const choice = paymentForm.querySelector("input:checked");
+    paymentOptions.disabled = Boolean(checkoutOrderId) || checkoutPending;
+    confirmPayment.disabled = checkoutPending || !choice;
+    confirmPayment.textContent = checkoutPending ? "Placing your order…"
+        : checkoutOrderId ? "Retry checkout"
+        : choice ? "Confirm simulated payment" : "Select a payment method";
+}
 
-            alert("Your cart is empty.");
+checkoutButton.addEventListener("click", () => {
+    if (!cart.length) return;
+    document.getElementById("payment-total").textContent = currency.format(getCartTotalCents() / 100);
+    updatePaymentButton();
+    showPage("payment");
+});
 
+paymentForm.addEventListener("change", updatePaymentButton);
+paymentForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const choice = paymentForm.querySelector("input:checked");
+    if (checkoutPending || !cart.length || !choice) return;
+    checkoutPending = true;
+    logoutButton.disabled = true;
+    checkoutStatus.textContent = "Placing your order…";
+    updatePaymentButton();
+
+    try {
+        checkoutOrderId ??= crypto.randomUUID();
+        renderCart();
+        const { data, error, status } = await supabase.rpc("checkout_cart", {
+            p_order_id: checkoutOrderId,
+            p_items: cart.map(({ product_id, quantity }) => ({ product_id, quantity })),
+            p_expected_total: getCartTotalCents() / 100,
+            p_payment_method: choice.value
+        });
+
+        if (error) {
+            if (!status || status >= 500) throw error;
+            checkoutOrderId = null;
+            checkoutStatus.textContent = error.code === "P0001"
+                ? error.message
+                : "Checkout is unavailable. Your cart has been saved on this page.";
+            console.error("Checkout rejected:", error);
             return;
         }
 
-        alert(
-            "Checkout functionality will be available soon."
-        );
+        if (data?.order_id !== checkoutOrderId || !Array.isArray(data.items)) {
+            throw new Error("Missing order confirmation.");
+        }
 
-    });
+        cart = [];
+        checkoutOrderId = null;
+        paymentForm.reset();
+        checkoutStatus.textContent = "";
+        latestTicket = data;
+        renderTicket(data);
+        showPage("ticket");
+    } catch (error) {
+        checkoutStatus.textContent = checkoutOrderId
+            ? "We couldn't confirm your order. Retry checkout to check the same order."
+            : "Checkout is unavailable. Open Café Portal over HTTPS or localhost.";
+        console.error("Checkout confirmation failed:", error);
+    } finally {
+        checkoutPending = false;
+        logoutButton.disabled = false;
+        updatePaymentButton();
+        renderCart();
+    }
+});
+
+function renderTicket(ticket) {
+    const fields = {
+        "ticket-code": `ORD-${ticket.order_id.slice(0, 8).toUpperCase()}`,
+        "ticket-reference": ticket.order_id,
+        "ticket-total": currency.format(ticket.total_amount),
+        "ticket-payment": `${ticket.payment_method === "Cash" ? "Cash at Counter" : ticket.payment_method === "GoTyme" ? "GoTyme Bank" : ticket.payment_method} · Simulated`,
+        "ticket-status": ticket.order_status,
+        "ticket-date": new Date(ticket.created_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" })
+    };
+    for (const [id, value] of Object.entries(fields)) {
+        document.getElementById(id).textContent = value;
+    }
+    const items = document.getElementById("ticket-items");
+    items.replaceChildren();
+    for (const item of ticket.items) {
+        const line = document.createElement("li");
+        line.className = "checkout-line";
+        const name = document.createElement("span");
+        name.textContent = `${item.quantity} × ${item.product_name}`;
+        const amount = document.createElement("strong");
+        amount.textContent = currency.format(Number(item.unit_price) * item.quantity);
+        line.append(name, amount);
+        items.appendChild(line);
+    }
+    document.getElementById("orders-list").hidden = true;
+    document.getElementById("latest-order").hidden = false;
+}
 
 
 // ==========================================

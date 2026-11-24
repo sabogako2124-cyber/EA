@@ -22,7 +22,7 @@
 						<span class="icon">⌂</span>
 						<span class="text">Home</span>
 					</button>
-					<button class="nav-item" type="button" disabled="">
+					<button class="nav-item enabled" id="ordersNav" type="button">
 						<span class="icon">▤</span>
 						<span class="text">Orders</span>
 					</button>
@@ -69,39 +69,40 @@
 				<main class="main">
 					<section id="homeView" aria-label="Staff home">
 						<div class="stats">
-							<div class="stat" style="--accent:#55a9ff;--count:#1966ee">
-								<div class="symbol">📋</div>
-								<div class="count">0</div>
-								<div class="label">All Orders</div>
-							</div>
-							<div class="stat" style="--accent:#ffcc00;--count:#d58a00">
-								<div class="symbol">🕒</div>
-								<div class="count">0</div>
-								<div class="label">Pending</div>
-							</div>
-							<div class="stat" style="--accent:#ff8b00;--count:#f15916">
-								<div class="symbol">👨‍🍳</div>
-								<div class="count">0</div>
-								<div class="label">Preparing</div>
-							</div>
-							<div class="stat" style="--accent:#10d276;--count:#009a55">
-								<div class="symbol">🔔</div>
-								<div class="count">0</div>
-								<div class="label">Ready</div>
-							</div>
-							<div class="stat" style="--accent:#d6d9e0;--count:#77849a">
-								<div class="symbol">✅</div>
-								<div class="count">0</div>
-								<div class="label">Completed</div>
-							</div>
+							<button type="button" class="stat" data-order-link="all" style="--accent:#55a9ff;--count:#1966ee">
+								<span class="symbol">📋</span>
+								<span class="count" data-order-count="all">—</span>
+								<span class="label">All Orders</span>
+							</button>
+							<button type="button" class="stat" data-order-link="Pending" style="--accent:#ffcc00;--count:#d58a00">
+								<span class="symbol">🕒</span>
+								<span class="count" data-order-count="Pending">—</span>
+								<span class="label">Pending</span>
+							</button>
+							<button type="button" class="stat" data-order-link="Preparing" style="--accent:#ff8b00;--count:#f15916">
+								<span class="symbol">👨‍🍳</span>
+								<span class="count" data-order-count="Preparing">—</span>
+								<span class="label">Preparing</span>
+							</button>
+							<button type="button" class="stat" data-order-link="Ready" style="--accent:#10d276;--count:#009a55">
+								<span class="symbol">🔔</span>
+								<span class="count" data-order-count="Ready">—</span>
+								<span class="label">Ready</span>
+							</button>
+							<button type="button" class="stat" data-order-link="Completed" style="--accent:#d6d9e0;--count:#77849a">
+								<span class="symbol">✅</span>
+								<span class="count" data-order-count="Completed">—</span>
+								<span class="label">Completed</span>
+							</button>
 						</div>
+						<p id="orderCountStatus" role="status" hidden></p>
 						<div class="section-title">MANAGEMENT</div>
 						<div class="management">
-							<button class="management-card" type="button" disabled="">
+							<button class="management-card enabled" id="manageOrdersBtn" type="button">
 								<span class="symbol">📋</span>
 								<span>
 									<strong>Manage Orders</strong>
-									<small>View, verify, and update statuses</small>
+									<small>View incoming orders and payments</small>
 								</span>
 								<span class="chevron">›</span>
 							</button>
@@ -147,6 +148,21 @@
 								<div class="placeholder">No items sold yet</div>
 							</div>
 						</div>
+					</section>
+					<section id="ordersView" class="hidden" aria-label="Staff orders">
+						<div class="order-toolbar">
+							<div class="order-filters" role="group" aria-label="Filter orders">
+								<button type="button" data-order-filter="all">All <span data-order-count="all">—</span></button>
+								<button type="button" data-order-filter="Pending">New <span data-order-count="Pending">—</span></button>
+								<button type="button" data-order-filter="Preparing">Preparing <span data-order-count="Preparing">—</span></button>
+								<button type="button" data-order-filter="Ready">Ready <span data-order-count="Ready">—</span></button>
+								<button type="button" data-order-filter="Completed">Done <span data-order-count="Completed">—</span></button>
+							</div>
+							<button type="button" id="refreshOrders">Refresh orders</button>
+						</div>
+						<p id="staffOrderStatus" role="status"></p>
+						<p id="staffOrderFeedback" role="status"></p>
+						<div id="staffOrderList" class="staff-order-grid"></div>
 					</section>
 					<!-- FOOD MANAGEMENT -->
 					<section id="foodsView" class="hidden" aria-label="Food management">
