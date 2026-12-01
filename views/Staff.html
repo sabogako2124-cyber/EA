@@ -1,411 +1,451 @@
-<!DOCTYPE html>
-<html lang="en">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<title>Café Portal | Staff Dashboard</title>
-		<link rel="stylesheet" href="../public/css/staff.css">
-			<script type="module" src="../public/js/staff.js"></script>
-		</head>
-	<body>
-		<div class="app">
-			<aside class="sidebar">
-				<div class="brand">
-					<div class="brand-icon">☕</div>
-					<div>
-						<strong>CAFÉ PORTAL</strong>
-						<small>Staff Panel</small>
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="UTF-8" />
+			<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+			<title>Café Portal | Staff Dashboard</title>
+			<link rel="stylesheet" href="../public/css/staff.css">
+				<script type="module" src="../public/js/staff.js"></script>
+			</head>
+		<body>
+			<div class="app">
+				<aside class="sidebar">
+					<div class="brand">
+						<div class="brand-icon">☕</div>
+						<div>
+							<strong>CAFÉ PORTAL</strong>
+							<small>Staff Panel</small>
+						</div>
 					</div>
-				</div>
-				<nav class="nav" aria-label="Staff navigation">
-					<button class="nav-item active enabled" id="homeNav" type="button" aria-current="page">
-						<span class="icon">⌂</span>
-						<span class="text">Home</span>
-					</button>
-					<button class="nav-item enabled" id="ordersNav" type="button">
-						<span class="icon">▤</span>
-						<span class="text">Orders</span>
-					</button>
-					<button class="nav-item enabled" id="foodsNav" type="button">
-						<span class="icon">☺</span>
-						<span class="text">Foods</span>
-					</button>
-					<button class="nav-item" type="button" disabled="">
-						<span class="icon">▥</span>
-						<span class="text">Analytics</span>
-					</button>
-					<button class="nav-item enabled" id="profileNav" type="button">
-						<span class="icon">♙</span>
-						<span class="text">Profile</span>
-					</button>
-				</nav>
-				<!-- STAFF PROFILE FOOTER -->
-				<!-- CLICKABLE STAFF PROFILE -->
-				<div class="sidebar-foot">
+					<nav class="nav" aria-label="Staff navigation">
+						<button class="nav-item active enabled" id="homeNav" type="button" aria-current="page">
+							<span class="icon">⌂</span>
+							<span class="text">Home</span>
+						</button>
+						<button class="nav-item enabled" id="ordersNav" type="button">
+							<span class="icon">▤</span>
+							<span class="text">Orders</span>
+						</button>
+						<button class="nav-item enabled" id="foodsNav" type="button">
+							<span class="icon">☺</span>
+							<span class="text">Foods</span>
+						</button>
+						<button class="nav-item enabled" id="analyticsNav" type="button">
+							<span class="icon">▥</span>
+							<span class="text">Analytics</span>
+						</button>
+						<button class="nav-item enabled" id="profileNav" type="button">
+							<span class="icon">♙</span>
+							<span class="text">Profile</span>
+						</button>
+					</nav>
+					<!-- STAFF PROFILE FOOTER -->
+					<!-- CLICKABLE STAFF PROFILE -->
+					<div class="sidebar-foot">
 
-					<button
-						class="identity staff-profile-link"
-						id="staffProfileShortcut"
-						type="button"
-						aria-label="Open Staff Profile"
-    >
-						<span class="avatar" id="staffSidebarAvatar">ST</span>
+						<button
+							class="identity staff-profile-link"
+							id="staffProfileShortcut"
+							type="button"
+							aria-label="Open Staff Profile"
+		>
+							<span class="avatar" id="staffSidebarAvatar">ST</span>
 
-						<span class="staff-profile-text">
-							<strong id="staffSidebarName">Staff</strong>
-							<small>Staff</small>
-						</span>
-					</button>
+							<span class="staff-profile-text">
+								<strong id="staffSidebarName">Staff</strong>
+								<small>Staff</small>
+							</span>
+						</button>
 
-				</div>
-			</aside>
-			<div class="content">
-				<header class="topbar">
-					<div>
-						<div class="eyebrow" id="topEyebrow">CANTEEN STAFF</div>
-						<h1 id="topTitle">Staff Dashboard</h1>
 					</div>
-				</header>
-				<main class="main">
-					<section id="homeView" aria-label="Staff home">
-						<div class="stats">
-							<button type="button" class="stat" data-order-link="all" style="--accent:#55a9ff;--count:#1966ee">
-								<span class="symbol">📋</span>
-								<span class="count" data-order-count="all">—</span>
-								<span class="label">All Orders</span>
-							</button>
-							<button type="button" class="stat" data-order-link="Pending" style="--accent:#ffcc00;--count:#d58a00">
-								<span class="symbol">🕒</span>
-								<span class="count" data-order-count="Pending">—</span>
-								<span class="label">Pending</span>
-							</button>
-							<button type="button" class="stat" data-order-link="Preparing" style="--accent:#ff8b00;--count:#f15916">
-								<span class="symbol">👨‍🍳</span>
-								<span class="count" data-order-count="Preparing">—</span>
-								<span class="label">Preparing</span>
-							</button>
-							<button type="button" class="stat" data-order-link="Ready" style="--accent:#10d276;--count:#009a55">
-								<span class="symbol">🔔</span>
-								<span class="count" data-order-count="Ready">—</span>
-								<span class="label">Ready</span>
-							</button>
-							<button type="button" class="stat" data-order-link="Completed" style="--accent:#d6d9e0;--count:#77849a">
-								<span class="symbol">✅</span>
-								<span class="count" data-order-count="Completed">—</span>
-								<span class="label">Completed</span>
-							</button>
+				</aside>
+				<div class="content">
+					<header class="topbar">
+						<div>
+							<div class="eyebrow" id="topEyebrow">CANTEEN STAFF</div>
+							<h1 id="topTitle">Staff Dashboard</h1>
 						</div>
-						<p id="orderCountStatus" role="status" hidden></p>
-						<div class="section-title">MANAGEMENT</div>
-						<div class="management">
-							<button class="management-card enabled" id="manageOrdersBtn" type="button">
-								<span class="symbol">📋</span>
-								<span>
-									<strong>Manage Orders</strong>
-									<small>View incoming orders and payments</small>
-								</span>
-								<span class="chevron">›</span>
-							</button>
-							<button class="management-card enabled" id="foodManagementBtn" type="button">
-								<span class="symbol">🍽</span>
-								<span>
-									<strong>Food Management</strong>
-									<small>Add, edit, toggle availability</small>
-								</span>
-								<span class="chevron">›</span>
-							</button>
-						</div>
-						<div class="section-title">📊 SALES ANALYTICS</div>
-						<div class="mini-stats">
-							<div class="mini-card">
-								<small>TOTAL ITEMS SOLD</small>
-								<strong>0</strong>
-								<span>All time</span>
+					</header>
+					<main class="main">
+						<section id="homeView" aria-label="Staff home">
+							<div class="stats">
+								<button type="button" class="stat" data-order-link="all" style="--accent:#55a9ff;--count:#1966ee">
+									<span class="symbol">📋</span>
+									<span class="count" data-order-count="all">—</span>
+									<span class="label">All Orders</span>
+								</button>
+								<button type="button" class="stat" data-order-link="Pending" style="--accent:#ffcc00;--count:#d58a00">
+									<span class="symbol">🕒</span>
+									<span class="count" data-order-count="Pending">—</span>
+									<span class="label">Pending</span>
+								</button>
+								<button type="button" class="stat" data-order-link="Preparing" style="--accent:#ff8b00;--count:#f15916">
+									<span class="symbol">👨‍🍳</span>
+									<span class="count" data-order-count="Preparing">—</span>
+									<span class="label">Preparing</span>
+								</button>
+								<button type="button" class="stat" data-order-link="Ready" style="--accent:#10d276;--count:#009a55">
+									<span class="symbol">🔔</span>
+									<span class="count" data-order-count="Ready">—</span>
+									<span class="label">Ready</span>
+								</button>
+								<button type="button" class="stat" data-order-link="Completed" style="--accent:#d6d9e0;--count:#77849a">
+									<span class="symbol">✅</span>
+									<span class="count" data-order-count="Completed">—</span>
+									<span class="label">Completed</span>
+								</button>
 							</div>
-							<div class="mini-card">
-								<small>TOTAL REVENUE</small>
-								<strong>₱0</strong>
-								<span>All time</span>
+							<p id="orderCountStatus" role="status" hidden></p>
+							<div class="section-title">MANAGEMENT</div>
+							<div class="management">
+								<button class="management-card enabled" id="manageOrdersBtn" type="button">
+									<span class="symbol">📋</span>
+									<span>
+										<strong>Manage Orders</strong>
+										<small>View incoming orders and payments</small>
+									</span>
+									<span class="chevron">›</span>
+								</button>
+								<button class="management-card enabled" id="foodManagementBtn" type="button">
+									<span class="symbol">🍽</span>
+									<span>
+										<strong>Food Management</strong>
+										<small>Add, edit, toggle availability</small>
+									</span>
+									<span class="chevron">›</span>
+								</button>
 							</div>
-						</div>
-						<div class="charts">
-							<div class="panel">
-								<h3>Items Sold</h3>
-								<div class="placeholder">No sales data yet</div>
+							<div class="section-title" id="salesAnalyticsSection">📊 SALES ANALYTICS</div>
+							<div class="mini-stats">
+								<div class="mini-card">
+									<small>TOTAL ITEMS SOLD</small>
+									<strong id="totalItemsSold">0</strong>
+									<span>All time</span>
+								</div>
+								<div class="mini-card">
+									<small>TOTAL REVENUE</small>
+									<strong id="totalRevenue">₱0.00</strong>
+									<span>All time</span>
+								</div>
 							</div>
-							<div class="panel">
-								<h3>Revenue (₱)</h3>
-								<div class="placeholder">No revenue data yet</div>
-							</div>
-						</div>
-						<div class="lower">
-							<div class="panel">
-								<h3>🏆 Most Ordered</h3>
-								<div class="placeholder">No orders yet</div>
-							</div>
-							<div class="panel">
-								<h3>Sales by Item</h3>
-								<div class="placeholder">No items sold yet</div>
-							</div>
-						</div>
-					</section>
-					<section id="ordersView" class="hidden" aria-label="Staff orders">
-						<div class="order-toolbar">
-							<div class="order-filters" role="group" aria-label="Filter orders">
-								<button type="button" data-order-filter="all">All <span data-order-count="all">—</span></button>
-								<button type="button" data-order-filter="Pending">New <span data-order-count="Pending">—</span></button>
-								<button type="button" data-order-filter="Preparing">Preparing <span data-order-count="Preparing">—</span></button>
-								<button type="button" data-order-filter="Ready">Ready <span data-order-count="Ready">—</span></button>
-								<button type="button" data-order-filter="Completed">Done <span data-order-count="Completed">—</span></button>
-							</div>
-							<button type="button" id="refreshOrders">Refresh orders</button>
-						</div>
-						<p id="staffOrderStatus" role="status"></p>
-						<p id="staffOrderFeedback" role="status"></p>
-						<div id="staffOrderList" class="staff-order-grid"></div>
-					</section>
-					<!-- FOOD MANAGEMENT -->
-					<section id="foodsView" class="hidden" aria-label="Food management">
+							
+							<div class="charts">
+								<div class="panel">
+									<h3>Items Sold</h3>
+									<div id="analyticsItemsSold" class="placeholder">
+										No sales data yet
+									</div>
+								</div>
 
-						<div class="foods-head">
+								<div class="panel">
+									<h3>Revenue (₱)</h3>
+									<div id="analyticsRevenueChart" class="placeholder">
+										No revenue data yet
+									</div>
+								</div>
+							</div>
 
-							<div class="food-heading">
+							<div class="lower">
+								<div class="panel">
+									<h3>🏆 Most Ordered</h3>
+									<div id="analyticsMostOrdered" class="placeholder">
+    No orders yet
+</div>
+								</div>
+								<div class="panel">
+									<h3>Sales by Item</h3>
+									<div id="analyticsSalesByItem" class="placeholder">
+    No items sold yet
+</div>
+								</div>
+							</div>
+						</section>
+						<section id="ordersView" class="hidden" aria-label="Staff orders">
+							<div class="order-toolbar">
+								<div class="payment-filters" role="group" aria-label="Filter by payment">
+
+    <button type="button" data-payment-filter="all" aria-pressed="true">
+        All Payments
+    </button>
+
+    <button type="button" data-payment-filter="Pending" aria-pressed="false">
+        Unpaid
+    </button>
+
+    <button type="button" data-payment-filter="Paid" aria-pressed="false">
+        Paid
+    </button>
+
+</div>
+								<div class="order-filters" role="group" aria-label="Filter orders">
+									<button type="button" data-order-filter="all">All <span data-order-count="all">—</span></button>
+									<button type="button" data-order-filter="Pending">New <span data-order-count="Pending">—</span></button>
+									<button type="button" data-order-filter="Preparing">Preparing <span data-order-count="Preparing">—</span></button>
+									<button type="button" data-order-filter="Ready">Ready <span data-order-count="Ready">—</span></button>
+									<button type="button" data-order-filter="Completed">Done <span data-order-count="Completed">—</span></button>
+								</div>
+								<button type="button" id="refreshOrders">Refresh orders</button>
+							</div>
+							<p id="staffOrderStatus" role="status"></p>
+							<p id="staffOrderFeedback" role="status"></p>
+							<div id="staffOrderList" class="staff-order-grid"></div>
+							<!-- ORDER DETAILS VIEW -->
+<section id="staffOrderDetails" class="hidden" aria-label="Order details">
+
+    <div class="order-details-header">
+        <button type="button" id="backToOrders">
+            ← Back to Orders
+        </button>
+
+        <h2>Order Details</h2>
+    </div>
+
+    <div id="staffOrderDetailsContent"></div>
+
+</section>
+						</section>
+						<!-- FOOD MANAGEMENT -->
+						<section id="foodsView" class="hidden" aria-label="Food management">
+
+							<div class="foods-head">
+
+								<div class="food-heading">
+									<button
+										class="back"
+										id="backHome"
+										type="button"
+										aria-label="Back to home"
+				>
+										←
+									</button>
+
+									<h2>Food Management</h2>
+								</div>
+
 								<button
-									class="back"
-									id="backHome"
+									class="add-food"
+									id="addFoodBtn"
 									type="button"
-									aria-label="Back to home"
-            >
-									←
-								</button>
-
-								<h2>Food Management</h2>
-							</div>
-
-							<button
-								class="add-food"
-								id="addFoodBtn"
-								type="button"
-        >
-								+ Add Food
-							</button>
-
-						</div>
-
-						<!-- FOOD FILTERS -->
-						<div class="food-filters">
-
-							<button
-								class="filter selected"
-								data-filter="all"
-								type="button"
-        >
-								All <b id="allFoodCount">0</b>
-							</button>
-
-							<button
-								class="filter"
-								data-filter="available"
-								type="button"
-        >
-								✓ Available <b id="availableFoodCount">0</b>
-							</button>
-
-							<button
-								class="filter"
-								data-filter="off"
-								type="button"
-        >
-								✕ Off <b id="offFoodCount">0</b>
-							</button>
-
-						</div>
-
-						<!-- STATUS MESSAGE -->
-						<p id="foodMessage" class="food-message" role="status"></p>
-
-						<!-- FOOD PRODUCTS -->
-						<div id="staffFoodList" class="staff-food-list"></div>
-
-						<!-- EMPTY STATE -->
-						<div id="staffEmptyState" class="empty-state hidden">
-							<div class="symbol">🍔</div>
-							<h3>No food products yet</h3>
-						</div>
-
-					</section>
-
-					<!-- STAFF PROFILE PAGE -->
-					<section id="profileView" class="hidden" aria-label="Staff profile">
-
-						<div class="staff-profile-content">
-
-							<div class="staff-profile-heading">
-								<h2>My Profile</h2>
-								<p>Your Café Portal account information.</p>
-							</div>
-
-							<!-- PROFILE IDENTITY -->
-							<div class="staff-profile-card">
-
-								<div class="staff-profile-avatar" id="staffProfileAvatar">
-									ST
-								</div>
-
-								<h2 id="staffProfileName">Staff</h2>
-								<p>Staff</p>
-
-							</div>
-
-							<!-- ACCOUNT INFORMATION -->
-							<div class="staff-profile-info">
-
-								<div class="staff-profile-row">
-									<span>Full Name</span>
-									<strong id="staffFullName">Loading...</strong>
-								</div>
-
-								<div class="staff-profile-row">
-									<span>Email</span>
-									<strong id="staffEmail">Loading...</strong>
-								</div>
-
-								<div class="staff-profile-row">
-									<span>Account Type</span>
-									<strong>Staff</strong>
-								</div>
-
-							</div>
-
-							<!-- PROFILE OPTIONS -->
-							<div class="staff-profile-options">
-
-								<button type="button" id="staffEditProfileBtn">
-									<span>✏️ Edit Profile</span>
-									<span>›</span>
-								</button>
-
-								<button type="button" disabled="">
-									<span>🔔 Notifications</span>
-									<span>›</span>
-								</button>
-
-								<button type="button" disabled="">
-									<span>📋 Order History</span>
-									<span>›</span>
+			>
+									+ Add Food
 								</button>
 
 							</div>
 
-							<!-- LOGOUT -->
-							<button
-								type="button"
-								id="staffProfileLogout"
-								class="staff-profile-logout"
+							<!-- FOOD FILTERS -->
+							<div class="food-filters">
+
+								<button
+									class="filter selected"
+									data-filter="all"
+									type="button"
+			>
+									All <b id="allFoodCount">0</b>
+								</button>
+
+								<button
+									class="filter"
+									data-filter="available"
+									type="button"
+			>
+									✓ Available <b id="availableFoodCount">0</b>
+								</button>
+
+								<button
+									class="filter"
+									data-filter="off"
+									type="button"
+			>
+									✕ Off <b id="offFoodCount">0</b>
+								</button>
+
+							</div>
+
+							<!-- STATUS MESSAGE -->
+							<p id="foodMessage" class="food-message" role="status"></p>
+
+							<!-- FOOD PRODUCTS -->
+							<div id="staffFoodList" class="staff-food-list"></div>
+
+							<!-- EMPTY STATE -->
+							<div id="staffEmptyState" class="empty-state hidden">
+								<div class="symbol">🍔</div>
+								<h3>No food products yet</h3>
+							</div>
+
+						</section>
+
+						<!-- STAFF PROFILE PAGE -->
+						<section id="profileView" class="hidden" aria-label="Staff profile">
+
+							<div class="staff-profile-content">
+
+								<div class="staff-profile-heading">
+									<h2>My Profile</h2>
+									<p>Your Café Portal account information.</p>
+								</div>
+
+								<!-- PROFILE IDENTITY -->
+								<div class="staff-profile-card">
+
+									<div class="staff-profile-avatar" id="staffProfileAvatar">
+										ST
+									</div>
+
+									<h2 id="staffProfileName">Staff</h2>
+									<p>Staff</p>
+
+								</div>
+
+								<!-- ACCOUNT INFORMATION -->
+								<div class="staff-profile-info">
+
+									<div class="staff-profile-row">
+										<span>Full Name</span>
+										<strong id="staffFullName">Loading...</strong>
+									</div>
+
+									<div class="staff-profile-row">
+										<span>Email</span>
+										<strong id="staffEmail">Loading...</strong>
+									</div>
+
+									<div class="staff-profile-row">
+										<span>Account Type</span>
+										<strong>Staff</strong>
+									</div>
+
+								</div>
+
+								<!-- PROFILE OPTIONS -->
+								<div class="staff-profile-options">
+
+									<button type="button" id="staffEditProfileBtn">
+										<span>✏️ Edit Profile</span>
+										<span>›</span>
+									</button>
+
+									<button type="button" disabled="">
+										<span>🔔 Notifications</span>
+										<span>›</span>
+									</button>
+
+									<button type="button" disabled="">
+										<span>📋 Order History</span>
+										<span>›</span>
+									</button>
+
+								</div>
+
+								<!-- LOGOUT -->
+								<button
+									type="button"
+									id="staffProfileLogout"
+									class="staff-profile-logout"
+									>
+									Log Out
+								</button>
+
+							</div>
+
+						</section>
+
+
+						<!-- EDIT FOOD MODAL -->
+						<div id="editFoodModal" class="food-modal hidden">
+
+							<div
+								class="food-modal-card"
+								role="dialog"
+								aria-modal="true"
+								aria-labelledby="editFoodTitle"
 								>
-								Log Out
-							</button>
-
-						</div>
-
-					</section>
-
-
-					<!-- EDIT FOOD MODAL -->
-					<div id="editFoodModal" class="food-modal hidden">
-
-						<div
-							class="food-modal-card"
-							role="dialog"
-							aria-modal="true"
-							aria-labelledby="editFoodTitle"
-							>
-							<h2 id="editFoodTitle">Edit Food</h2>
-							<form id="editFoodForm">
-								<label for="editFoodName">Food Name</label>
-								<input
-								type="text"
-								id="editFoodName"
-								required=""
-								>
-
-									<label for="editFoodDescription">Description</label>
-									<textarea
-										id="editFoodDescription"
-										rows="3"
-            ></textarea>
-
-									<label for="editFoodPrice">Price (₱)</label>
+								<h2 id="editFoodTitle">Edit Food</h2>
+								<form id="editFoodForm">
+									<label for="editFoodName">Food Name</label>
 									<input
-										type="number"
-										id="editFoodPrice"
-										min="0.01"
-										step="0.01"
-										required=""
-            >
-										<label for="editFoodCategory">Category</label>
-										<select id="editFoodCategory" required=""></select>
-										<!-- EDIT FOOD IMAGE -->
-										<label for="editFoodImage">Food Photo (Optional)</label>
+									type="text"
+									id="editFoodName"
+									required=""
+									>
 
-										<div class="edit-image-section">
+										<label for="editFoodDescription">Description</label>
+										<textarea
+											id="editFoodDescription"
+											rows="3"
+				></textarea>
 
-											<img
-												id="editFoodImagePreview"
-												src="../public/Assets/images/food-placeholder.png"
-												alt="Food image preview"
-    >
+										<label for="editFoodPrice">Price (₱)</label>
+										<input
+											type="number"
+											id="editFoodPrice"
+											min="0.01"
+											step="0.01"
+											required=""
+				>
+											<label for="editFoodCategory">Category</label>
+											<select id="editFoodCategory" required=""></select>
+											<!-- EDIT FOOD IMAGE -->
+											<label for="editFoodImage">Food Photo (Optional)</label>
 
-												<div class="edit-image-controls">
+											<div class="edit-image-section">
 
-													<input
-														type="file"
-														id="editFoodImage"
-														accept="image/jpeg,image/png,image/webp"
-        >
+												<img
+													id="editFoodImagePreview"
+													src="../public/Assets/images/food-placeholder.png"
+													alt="Food image preview"
+		>
 
-														<small>JPG, PNG, or WEBP. Maximum 2 MB.</small>
+													<div class="edit-image-controls">
 
-													</div>
+														<input
+															type="file"
+															id="editFoodImage"
+															accept="image/jpeg,image/png,image/webp"
+			>
+
+															<small>JPG, PNG, or WEBP. Maximum 2 MB.</small>
+
+														</div>
+
+												</div>
+											<label class="edit-availability">
+												<input
+													type="checkbox"
+													id="editFoodAvailable"
+					>
+													Available for Order
+												</label>
+
+											<p id="editFoodMessage" class="food-message" role="status"></p>
+
+											<div class="food-modal-actions">
+
+												<button
+													type="button"
+													id="cancelEditFood"
+													class="cancel-edit"
+					>
+													Cancel
+												</button>
+
+												<button
+													type="submit"
+													id="saveEditFood"
+													class="save-edit"
+					>
+													Save Changes
+												</button>
 
 											</div>
-										<label class="edit-availability">
-											<input
-												type="checkbox"
-												id="editFoodAvailable"
-                >
-												Available for Order
-											</label>
 
-										<p id="editFoodMessage" class="food-message" role="status"></p>
+										</form>
 
-										<div class="food-modal-actions">
-
-											<button
-												type="button"
-												id="cancelEditFood"
-												class="cancel-edit"
-                >
-												Cancel
-											</button>
-
-											<button
-												type="submit"
-												id="saveEditFood"
-												class="save-edit"
-                >
-												Save Changes
-											</button>
-
-										</div>
-
-									</form>
+							</div>
 
 						</div>
-
-					</div>
-				</main>
-			</div>
-		</div>
-	</body>
-</html>
+					</main>
+				</div>
+			</div>	
+		</body>
+	</html>
