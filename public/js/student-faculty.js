@@ -79,6 +79,7 @@ let cart = [];
 let checkoutPending = false;
 let checkoutOrderId = null;
 let latestTicket = null;
+let qrStage = false;
 
 let selectedCategory = "All";
 
@@ -104,6 +105,12 @@ function showPage(pageName) {
         document.getElementById(`${pageName}-page`);
 
     if (!selectedPage) return;
+
+    if (checkoutPending && pageName !== "payment" && pageName !== "ticket") return;
+    if (pageName !== "payment" && !checkoutOrderId) {
+        qrStage = false;
+        updatePaymentButton();
+    }
 
     pages.forEach(page => {
         page.hidden = true;
@@ -870,14 +877,35 @@ function getCartTotalCents() {
     );
 }
 
+function paymentLabel(method) {
+    return method === "Cash" ? "Cash at Counter" : method === "GoTyme" ? "GoTyme Bank" : method;
+}
+
 function updatePaymentButton() {
     const choice = paymentForm.querySelector("input:checked");
-    paymentOptions.disabled = Boolean(checkoutOrderId) || checkoutPending;
+    paymentOptions.hidden = qrStage;
+    paymentOptions.disabled = qrStage || Boolean(checkoutOrderId) || checkoutPending;
+    document.getElementById("qr-payment-panel").hidden = !qrStage;
+    document.getElementById("qr-cancel").disabled = checkoutPending || Boolean(checkoutOrderId);
     confirmPayment.disabled = checkoutPending || !choice;
     confirmPayment.textContent = checkoutPending ? "Placing your order…"
         : checkoutOrderId ? "Retry checkout"
-        : choice ? "Confirm simulated payment" : "Select a payment method";
+        : !choice ? "Select a payment method"
+        : choice.value === "Cash" ? "Generate Order Ticket"
+        : qrStage ? "Simulate Successful Payment" : "Continue to QR Payment";
+    if (qrStage && choice) {
+        document.getElementById("qr-payment-title").textContent = `${paymentLabel(choice.value)} Payment`;
+        document.getElementById("qr-payment-amount").textContent = currency.format(getCartTotalCents() / 100);
+        document.getElementById("qr-payment-image").src = `../public/Assets/payment-demo/${choice.value.toLowerCase()}.png`;
+    }
 }
+
+document.getElementById("qr-cancel").addEventListener("click", () => {
+    if (checkoutPending || checkoutOrderId) return;
+    qrStage = false;
+    checkoutStatus.textContent = "";
+    updatePaymentButton();
+});
 
 checkoutButton.addEventListener("click", () => {
     if (!cart.length) return;
@@ -891,6 +919,12 @@ paymentForm.addEventListener("submit", async event => {
     event.preventDefault();
     const choice = paymentForm.querySelector("input:checked");
     if (checkoutPending || !cart.length || !choice) return;
+    if (choice.value !== "Cash" && !qrStage && !checkoutOrderId) {
+        qrStage = true;
+        checkoutStatus.textContent = "";
+        updatePaymentButton();
+        return;
+    }
     checkoutPending = true;
     logoutButton.disabled = true;
     checkoutStatus.textContent = "Placing your order…";
@@ -922,6 +956,7 @@ paymentForm.addEventListener("submit", async event => {
 
         cart = [];
         checkoutOrderId = null;
+        qrStage = false;
         paymentForm.reset();
         checkoutStatus.textContent = "";
         latestTicket = data;
@@ -941,11 +976,18 @@ paymentForm.addEventListener("submit", async event => {
 });
 
 function renderTicket(ticket) {
+    const paid = ticket.payment_status === "Paid";
+    const cash = ticket.payment_method === "Cash";
+    document.getElementById("ticket-heading").textContent = paid ? "Payment Receipt" : "Digital Order Ticket";
+    document.getElementById("ticket-confirmation").textContent = paid
+        ? "✓ Simulated payment confirmed"
+        : cash ? "Unpaid — present this ticket and pay at the counter."
+        : "Payment not confirmed.";
     const fields = {
-        "ticket-code": `ORD-${ticket.order_id.slice(0, 8).toUpperCase()}`,
-        "ticket-reference": ticket.order_id,
+        "ticket-code": ticket.ticket_number || `ORD-${ticket.order_id.slice(0, 8).toUpperCase()}`,
+        "ticket-reference": ticket.ticket_number || ticket.order_id,
         "ticket-total": currency.format(ticket.total_amount),
-        "ticket-payment": `${ticket.payment_method === "Cash" ? "Cash at Counter" : ticket.payment_method === "GoTyme" ? "GoTyme Bank" : ticket.payment_method} · Simulated`,
+        "ticket-payment": `${paymentLabel(ticket.payment_method)} · ${paid ? "Paid" : "Unpaid"} (simulated)`,
         "ticket-status": ticket.order_status,
         "ticket-date": new Date(ticket.created_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" })
     };

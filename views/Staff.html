@@ -72,9 +72,14 @@
 								<button type="button" class="stat" data-order-link="all" style="--accent:#55a9ff;--count:#1966ee">
 									<span class="symbol">📋</span>
 									<span class="count" data-order-count="all">—</span>
-									<span class="label">All Orders</span>
+									<span class="label">Active Orders</span>
 								</button>
-								<button type="button" class="stat" data-order-link="Pending" style="--accent:#ffcc00;--count:#d58a00">
+								<button type="button" class="stat" data-order-link="Awaiting Payment" style="--accent:#ffcc00;--count:#a17400">
+                                    <span class="symbol">💵</span>
+                                    <span class="count" data-order-count="Awaiting Payment">—</span>
+                                    <span class="label">Awaiting Payment</span>
+                                </button>
+                                <button type="button" class="stat" data-order-link="Pending" style="--accent:#ffcc00;--count:#d58a00">
 									<span class="symbol">🕒</span>
 									<span class="count" data-order-count="Pending">—</span>
 									<span class="label">Pending</span>
@@ -89,10 +94,10 @@
 									<span class="count" data-order-count="Ready">—</span>
 									<span class="label">Ready</span>
 								</button>
-								<button type="button" class="stat" data-order-link="Completed" style="--accent:#d6d9e0;--count:#77849a">
+								<button type="button" class="stat" data-order-link="history" style="--accent:#d6d9e0;--count:#77849a">
 									<span class="symbol">✅</span>
-									<span class="count" data-order-count="Completed">—</span>
-									<span class="label">Completed</span>
+									<span class="count" data-order-count="history">—</span>
+									<span class="label">History</span>
 								</button>
 							</div>
 							<p id="orderCountStatus" role="status" hidden></p>
@@ -116,20 +121,24 @@
 								</button>
 							</div>
 							<div class="section-title" id="salesAnalyticsSection">📊 SALES ANALYTICS</div>
-							<div class="mini-stats">
-								<div class="mini-card">
-									<small>TOTAL ITEMS SOLD</small>
-									<strong id="totalItemsSold">0</strong>
-									<span>All time</span>
-								</div>
-								<div class="mini-card">
-									<small>TOTAL REVENUE</small>
-									<strong id="totalRevenue">₱0.00</strong>
-									<span>All time</span>
-								</div>
-							</div>
-							
-							<div class="charts">
+                            <div class="analytics-toolbar">
+                                <label for="analyticsPeriod">Sales period</label>
+                                <select id="analyticsPeriod">
+                                    <option value="today">Today</option>
+                                    <option value="week">Last 7 Days</option>
+                                    <option value="month">This Month</option>
+                                    <option value="all" selected>All Time</option>
+                                </select>
+                                <button type="button" id="refreshAnalytics">Refresh sales</button>
+                            </div>
+                            <p id="analyticsStatus" role="status"></p>
+                            <div class="mini-stats analytics-summary">
+                                <div class="mini-card"><small>TOTAL ORDERS</small><strong id="analyticsTotalOrders">—</strong><span>Includes cancelled and unpaid</span></div>
+                                <div class="mini-card"><small>TOTAL ITEMS SOLD</small><strong id="totalItemsSold">—</strong><span>Paid, non-cancelled orders</span></div>
+                                <div class="mini-card"><small>SIMULATED REVENUE</small><strong id="totalRevenue">—</strong><span>Paid, non-cancelled orders</span></div>
+                                <div class="mini-card"><small>BEST SELLER</small><strong id="analyticsBestSeller">—</strong><span id="analyticsBestSellerCount">—</span></div>
+                            </div>
+                            <div class="charts">
 								<div class="panel">
 									<h3>Items Sold</h3>
 									<div id="analyticsItemsSold" class="placeholder">
@@ -138,7 +147,7 @@
 								</div>
 
 								<div class="panel">
-									<h3>Revenue (₱)</h3>
+									<h3>Daily Sales Summary (₱)</h3>
 									<div id="analyticsRevenueChart" class="placeholder">
 										No revenue data yet
 									</div>
@@ -162,29 +171,16 @@
 						</section>
 						<section id="ordersView" class="hidden" aria-label="Staff orders">
 							<div class="order-toolbar">
-								<div class="payment-filters" role="group" aria-label="Filter by payment">
-
-    <button type="button" data-payment-filter="all" aria-pressed="true">
-        All Payments
-    </button>
-
-    <button type="button" data-payment-filter="Pending" aria-pressed="false">
-        Unpaid
-    </button>
-
-    <button type="button" data-payment-filter="Paid" aria-pressed="false">
-        Paid
-    </button>
-
-</div>
 								<div class="order-filters" role="group" aria-label="Filter orders">
-									<button type="button" data-order-filter="all">All <span data-order-count="all">—</span></button>
-									<button type="button" data-order-filter="Pending">New <span data-order-count="Pending">—</span></button>
+									<button type="button" data-order-filter="all">All Active <span data-order-count="all">—</span></button>
+									<button type="button" data-order-filter="Awaiting Payment">Awaiting Payment <span data-order-count="Awaiting Payment">—</span></button>
+                                    <button type="button" data-order-filter="Pending">New <span data-order-count="Pending">—</span></button>
 									<button type="button" data-order-filter="Preparing">Preparing <span data-order-count="Preparing">—</span></button>
 									<button type="button" data-order-filter="Ready">Ready <span data-order-count="Ready">—</span></button>
-									<button type="button" data-order-filter="Completed">Done <span data-order-count="Completed">—</span></button>
+									<button type="button" data-order-filter="history">History <span data-order-count="history">—</span></button>
 								</div>
-								<button type="button" id="refreshOrders">Refresh orders</button>
+								<input type="search" id="ticketSearch" placeholder="Search ticket number" aria-label="Search ticket number">
+                                <button type="button" id="refreshOrders">Refresh orders</button>
 							</div>
 							<p id="staffOrderStatus" role="status"></p>
 							<p id="staffOrderFeedback" role="status"></p>

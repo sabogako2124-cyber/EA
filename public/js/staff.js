@@ -134,176 +134,148 @@ let updatingOrder = false;
 
 let orderFilter = "all";
 
-let paymentFilter = "all";
 
 let staffOrders = [];
 
-let analyticsLoaded = false;
-
-async function loadStaffAnalytics() {
-    try {
-        const { data: payments, error: paymentError } = await supabase
-            .from("payments")
-            .select("order_id, payment_status");
-
-        if (paymentError) throw paymentError;
-
-        const paidOrderIds = (payments || [])
-            .filter(payment => payment.payment_status === "Paid")
-            .map(payment => payment.order_id);
-
-            console.log("PAID ORDER IDS:", paidOrderIds);
-            console.log("PAYMENTS DATA:", payments);
-
-        if (paidOrderIds.length === 0) {
-            document.getElementById("totalItemsSold").textContent = "0";
-            document.getElementById("totalRevenue").textContent = "₱0.00";
-            analyticsLoaded = true;
-            return;
-        }
-
-        const { data: orders, error: ordersError } = await supabase
-            .from("orders")
-            .select("order_id, total_amount, order_status")
-            .in("order_id", paidOrderIds)
-            .neq("order_status", "Cancelled");
-
-     if (ordersError) throw ordersError;
-
-console.log("ORDERS DATA:", orders);
-console.log("ORDERS COUNT:", orders?.length);
-
-const validOrderIds = (orders || []).map(order => order.order_id);
-
-console.log("VALID ORDER IDS:", validOrderIds);
-
-        const { data: items, error: itemsError } = await supabase
-            .from("order_items")
-            .select("order_id, product_name, quantity, unit_price") 
-            .in("order_id", validOrderIds);
-
-            if (itemsError) throw itemsError;
-
-            console.log("ORDER ITEMS DATA:", items);
-            console.log("FIRST ORDER ITEM:", items?.[0]);
-            console.log("ORDER ITEMS COUNT:", items?.length);
-
-        const totalItems = (items || []).reduce(
-            (sum, item) => sum + Number(item.quantity || 0),
-            0
-        );
-
-       
-
-        const totalRevenue = (orders || []).reduce(
-            (sum, order) => sum + Number(order.total_amount || 0),
-            0
-        );
-        
-        console.log("COMPUTED TOTAL REVENUE:", totalRevenue);   
-         
-
-        document.getElementById("totalItemsSold").textContent =
-            totalItems.toLocaleString("en-PH");
-
-        document.getElementById("totalRevenue").textContent =
-            totalRevenue.toLocaleString("en-PH", {
-                style: "currency",
-                currency: "PHP"
-            });
-
-            
-           const itemSales = {};
-const salesByItem = {};
-
-(items || []).forEach(item => {
-    const name = item.product_name;
-    const quantity = Number(item.quantity || 0);
-    const price = Number(item.unit_price || 0);
-
-    // MOST ORDERED FOODS
-    itemSales[name] = (itemSales[name] || 0) + quantity;
-
-    // SALES BY ITEM
-    if (!salesByItem[name]) {
-        salesByItem[name] = {
-            quantity: 0,
-            revenue: 0
-        };
-    }
-
-    salesByItem[name].quantity += quantity;
-    salesByItem[name].revenue += price * quantity;
+let analyticsRequest = 0;
+const analyticsDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit"
 });
-
-
-const itemsSoldChart = document.getElementById("analyticsItemsSold");
-const revenueChart = document.getElementById("analyticsRevenueChart");
-
-const totalItemsForChart = Object.values(itemSales)
-    .reduce((sum, qty) => sum + qty, 0);
-
-const totalRevenueForChart = Object.values(salesByItem)
-    .reduce((sum, data) => sum + data.revenue, 0);
-
-itemsSoldChart.classList.remove("placeholder");
-revenueChart.classList.remove("placeholder");
-
-itemsSoldChart.innerHTML = `
-    <div class="analytics-item">
-        <span>Total Items Sold</span>
-        <strong>${totalItemsForChart}</strong>
-    </div>
-`;
-
-revenueChart.innerHTML = `
-    <div class="analytics-item">
-        <span>Total Revenue</span>
-        <strong>${orderMoney.format(totalRevenueForChart)}</strong>
-    </div>
-`;
-
-const mostOrdered = Object.entries(itemSales)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
-
-
-const mostOrderedContainer = document.getElementById("analyticsMostOrdered");
-
-mostOrderedContainer.classList.remove("placeholder");
-
-mostOrderedContainer.innerHTML = mostOrdered.length
-    ? mostOrdered.map(([name, quantity], index) => `
-        <div class="analytics-item">
-            <span>${index + 1}. ${name}</span>
-            <strong>${quantity} sold</strong>
-        </div>
-    `).join("")
-    : "No orders yet";
-
-    // SALES BY ITEM DISPLAY
-const salesByItemContainer = document.getElementById("analyticsSalesByItem");
-
-salesByItemContainer.classList.remove("placeholder");
-
-const sortedSales = Object.entries(salesByItem)
-    .sort((a, b) => b[1].revenue - a[1].revenue);
-
-salesByItemContainer.innerHTML = sortedSales.length
-    ? sortedSales.map(([name, data]) => `
-        <div class="analytics-item">
-            <span>${name} (${data.quantity} sold)</span>
-            <strong>${orderMoney.format(data.revenue)}</strong>
-        </div>
-    `).join("")
-    : "No sales yet";
-
-        analyticsLoaded = true;
-
-    } catch (error) {
-        console.error("Analytics loading error:", error);
+function dayKey(value) {
+    const parts = Object.fromEntries(analyticsDate.formatToParts(new Date(value)).map(p => [p.type, p.value]));
+    return `${parts.year}-${parts.month}-${parts.day}`;
+}
+function analyticsWindow(period, now = new Date()) {
+    const today = dayKey(now);
+    const start = new Date(`${today}T00:00:00Z`);
+    if (period === "week") start.setUTCDate(start.getUTCDate() - 6);
+    if (period === "month") start.setUTCDate(1);
+    return { first: period === "all" ? "0000-01-01" : start.toISOString().slice(0, 10), last: today };
+}
+async function analyticsRows(table, columns, key, filter = q => q) {
+    const rows = [];
+    for (let offset = 0; ; offset += 100) {
+        const { data, error } = await filter(supabase.from(table).select(columns))
+            .order(key).range(offset, offset + 99);
+        if (error) throw error;
+        rows.push(...data);
+        if (data.length < 100) return rows;
     }
 }
+function analyticsBars(id, entries, format) {
+    const target = document.getElementById(id);
+    target.classList.remove("placeholder");
+    target.replaceChildren();
+    if (!entries.length) { target.textContent = "No sales in this period."; return; }
+    const max = Math.max(1, ...entries.map(([, value]) => value));
+    for (const [name, value] of entries) {
+        const row = document.createElement("div"); row.className = "analytics-bar-row";
+        const label = document.createElement("span"); label.textContent = name;
+        const amount = document.createElement("strong"); amount.textContent = format(value);
+        const track = document.createElement("div"); track.className = "analytics-track";
+        const fill = document.createElement("div"); fill.className = "analytics-fill";
+        fill.style.width = `${Math.max(0, value / max * 100)}%`;
+        track.append(fill); row.append(label, amount, track); target.append(row);
+    }
+}
+function renderItemsSoldChart(entries) {
+    const target = document.getElementById("analyticsItemsSold");
+    target.classList.remove("placeholder");
+    target.replaceChildren();
+    if (!entries.length) { target.textContent = "No sales in this period."; return; }
+    const max = Math.max(1, ...entries.map(([, value]) => value));
+    const rough = max / 5;
+    const magnitude = 10 ** Math.floor(Math.log10(Math.max(1, rough)));
+    const step = [1, 2, 5, 10].map(n => n * magnitude).find(n => n >= rough);
+    const ceiling = Math.ceil(max / step) * step;
+    const chart = document.createElement("div"); chart.className = "items-chart";
+    chart.style.setProperty("--grid-step", `${step / ceiling * 100}%`);
+    for (const [name, value] of entries) {
+        const label = document.createElement("div"); label.className = "items-chart-label"; label.textContent = name;
+        const plot = document.createElement("div"); plot.className = "items-chart-plot";
+        const bar = document.createElement("div"); bar.className = "items-chart-bar";
+        bar.style.width = `${value / ceiling * 100}%`;
+        bar.title = `${name}: ${value} sold`;
+        const count = document.createElement("span"); count.className = "items-chart-value"; count.textContent = value;
+        plot.append(bar); chart.append(label, plot, count);
+    }
+    const spacer = document.createElement("div");
+    const axis = document.createElement("div"); axis.className = "items-chart-axis";
+    for (let tick = 0; tick <= ceiling; tick += step) {
+        const mark = document.createElement("span"); mark.textContent = tick.toLocaleString("en-PH");
+        mark.style.left = `${tick / ceiling * 100}%`; axis.append(mark);
+    }
+    const unit = document.createElement("div"); unit.className = "items-chart-unit"; unit.textContent = "Quantity sold";
+    chart.append(spacer, axis, document.createElement("div"), unit);
+    target.append(chart);
+}
+function renderAnalyticsList(id, entries) {
+    const target = document.getElementById(id);
+    target.classList.remove("placeholder"); target.replaceChildren();
+    if (!entries.length) { target.textContent = "No sales in this period."; return; }
+    for (const [name, value] of entries) {
+        const row = document.createElement("div"); row.className = "analytics-list-row";
+        const label = document.createElement("span"); label.textContent = name;
+        const total = document.createElement("strong"); total.textContent = value;
+        row.append(label, total); target.append(row);
+    }
+}
+async function loadStaffAnalytics() {
+    const request = ++analyticsRequest;
+    const status = document.getElementById("analyticsStatus");
+    const period = document.getElementById("analyticsPeriod").value;
+    const { first, last } = analyticsWindow(period);
+    const inPeriod = date => date && dayKey(date) >= first && dayKey(date) <= last;
+    status.textContent = "Loading sales…";
+    try {
+        await requireStaff();
+        const [orders, payments] = await Promise.all([
+            analyticsRows("orders", "order_id, order_status, created_at", "order_id"),
+            analyticsRows("payments", "order_id, payment_status, amount, paid_at", "order_id", q => q.eq("payment_status", "Paid"))
+        ]);
+        const orderMap = new Map(orders.map(o => [o.order_id, o]));
+        const eligible = payments.filter(p => orderMap.has(p.order_id) &&
+            !["Cancelled", "Awaiting Payment"].includes(orderMap.get(p.order_id).order_status) && inPeriod(p.paid_at));
+        const ids = eligible.map(p => p.order_id);
+        const items = [];
+        for (let offset = 0; offset < ids.length; offset += 100) {
+            items.push(...await analyticsRows("order_items", "order_item_id, product_name, quantity, unit_price", "order_item_id", q => q.in("order_id", ids.slice(offset, offset + 100))));
+        }
+        if (request !== analyticsRequest) return;
+        const byItem = new Map(), byDay = new Map();
+        for (const item of items) {
+            const name = item.product_name;
+            const entry = byItem.get(name) || { quantity: 0, revenue: 0 };
+            entry.quantity += Number(item.quantity); entry.revenue += Number(item.quantity) * Number(item.unit_price);
+            byItem.set(name, entry);
+        }
+        for (const payment of eligible) {
+            const day = dayKey(payment.paid_at);
+            byDay.set(day, (byDay.get(day) || 0) + Number(payment.amount));
+        }
+        const ranked = [...byItem].sort((a,b) => b[1].quantity - a[1].quantity || a[0].localeCompare(b[0]));
+        const totalItems = items.reduce((sum, i) => sum + Number(i.quantity), 0);
+        const revenue = eligible.reduce((sum, p) => sum + Number(p.amount), 0);
+        document.getElementById("analyticsTotalOrders").textContent = orders.filter(o => inPeriod(o.created_at)).length;
+        document.getElementById("totalItemsSold").textContent = totalItems.toLocaleString("en-PH");
+        document.getElementById("totalRevenue").textContent = orderMoney.format(revenue);
+        document.getElementById("analyticsBestSeller").textContent = ranked[0]?.[0] || "—";
+        document.getElementById("analyticsBestSellerCount").textContent = ranked.length ? `${ranked[0][1].quantity} sold` : "No sales";
+        renderItemsSoldChart(ranked.map(([n,d]) => [n,d.quantity]));
+        analyticsBars("analyticsRevenueChart", [...byDay].sort((a,b) => b[0].localeCompare(a[0])), n => orderMoney.format(n));
+        renderAnalyticsList("analyticsMostOrdered", ranked.slice(0,5).map(([n,d],i) => [`${i+1}. ${n}`, `${d.quantity} sold`]));
+        renderAnalyticsList("analyticsSalesByItem", [...byItem].sort((a,b) => b[1].revenue-a[1].revenue).map(([n,d]) => [`${n} (${d.quantity} sold)`, orderMoney.format(d.revenue)]));
+        status.textContent = "Sales use payment date; total orders use order date. Philippine time. Simulated payments only in the current system.";
+    } catch (error) {
+        if (request !== analyticsRequest) return;
+        console.error("Analytics loading error:", error);
+        for (const id of ["analyticsTotalOrders", "totalItemsSold", "totalRevenue", "analyticsBestSeller", "analyticsBestSellerCount"]) document.getElementById(id).textContent = "—";
+        for (const id of ["analyticsItemsSold", "analyticsRevenueChart", "analyticsMostOrdered", "analyticsSalesByItem"]) document.getElementById(id).textContent = "Unable to load sales.";
+        status.textContent = "Unable to load analytics. Try Refresh sales.";
+    }
+}
+document.getElementById("analyticsPeriod").addEventListener("change", loadStaffAnalytics);
+document.getElementById("refreshAnalytics").addEventListener("click", loadStaffAnalytics);
 
 // ORDER DETAILS ELEMENTS
 const staffOrderDetails = document.getElementById("staffOrderDetails");
@@ -311,7 +283,13 @@ const staffOrderDetailsContent = document.getElementById("staffOrderDetailsConte
 const staffOrderList = document.getElementById("staffOrderList");
  
 
-const orderFilters = ["all", "Pending", "Preparing", "Ready", "Completed"];
+const orderFilters = ["all", "Awaiting Payment", "Pending", "Preparing", "Ready", "history"];
+const isHistorical = order => ["Completed", "Cancelled"].includes(order.order_status);
+const matchesOrderFilter = (order, filter) => filter === "all" ? !isHistorical(order)
+    : filter === "history" ? isHistorical(order) : order.order_status === filter;
+const ticketCode = order => order.ticket_number || `ORD-${order.order_id.slice(0, 8).toUpperCase()}`;
+const ticketSearch = document.getElementById("ticketSearch");
+ticketSearch.addEventListener("input", renderStaffOrders);
 
  
 
@@ -429,7 +407,7 @@ function showView(view) {
 
 function navigateTo(view) {
 
-    const hash = `#${view}`;
+    const hash = `#${view.split("/").map(encodeURIComponent).join("/")}`;
 
  
 
@@ -459,7 +437,7 @@ function loadViewFromURL() {
 
     } else if (hash === "#orders" || hash.startsWith("#orders/")) {
 
-        const filter = hash.split("/")[1];
+        const filter = orderFilters.find(status => encodeURIComponent(status) === hash.split("/")[1] || status === hash.split("/")[1]);
 
         orderFilter = orderFilters.includes(filter) ? filter : "all";
 
@@ -519,6 +497,7 @@ document.querySelectorAll("[data-order-link], [data-order-filter]").forEach(butt
 
     button.addEventListener("click", () => {
 
+        ticketSearch.value = "";
         navigateTo(filter === "all" ? "orders" : `orders/${filter}`);
 
     });
@@ -571,20 +550,7 @@ window.addEventListener("hashchange", loadViewFromURL);
 // ORDER DETAILS BACK BUTTON
 document.getElementById("backToOrders").addEventListener("click", hideOrderDetails);
 
-document.querySelectorAll("[data-payment-filter]").forEach(button => {
-    button.addEventListener("click", () => {
-        paymentFilter = button.dataset.paymentFilter;
 
-        document.querySelectorAll("[data-payment-filter]").forEach(filter => {
-            filter.setAttribute(
-                "aria-pressed",
-                String(filter.dataset.paymentFilter === paymentFilter)
-            );
-        });
-
-        renderStaffOrders();
-    });
-});
 
  
 
@@ -684,7 +650,7 @@ async function loadStaffOrders() {
 
             const { data, error } = await supabase.from("orders")
 
-                .select("order_id, order_status, total_amount, created_at")
+                .select("order_id, ticket_number, order_status, total_amount, created_at")
 
                 .order("created_at", { ascending: false })
 
@@ -726,7 +692,7 @@ async function loadStaffOrders() {
 
                 supabase.from("order_items")
 
-                    .select("order_id, product_id, product_name, quantity, unit_price")
+                    .select("order_item_id, order_id, product_id, product_name, quantity, unit_price, is_prepared")
 
                     .in("order_id", ids),
 
@@ -828,9 +794,7 @@ async function loadStaffOrders() {
 
             const status = counter.dataset.orderCount;
 
-            counter.textContent = status === "all" ? orders.length
-
-                : orders.filter(order => order.order_status === status).length;
+            counter.textContent = orders.filter(order => matchesOrderFilter(order, status)).length;
 
         }
 
@@ -883,12 +847,7 @@ function renderStaffOrders() {
         );
     });
 
-    document.querySelectorAll("[data-payment-filter]").forEach(button => {
-        button.setAttribute(
-            "aria-pressed",
-            String(button.dataset.paymentFilter === paymentFilter)
-        );
-    });
+
 
 
 
@@ -898,17 +857,9 @@ function renderStaffOrders() {
 
    const visibleOrders = staffOrders.filter(order => {
     const matchesOrder =
-        orderFilter === "all" ||
-        order.order_status === orderFilter;
+        matchesOrderFilter(order, orderFilter);
 
-    const paymentStatus = order.payment?.payment_status;
-
-    const matchesPayment =
-        paymentFilter === "all" ||
-        (paymentFilter === "Pending" && paymentStatus !== "Paid") ||
-        (paymentFilter === "Paid" && paymentStatus === "Paid");
-
-    return matchesOrder && matchesPayment;
+    return matchesOrder && ticketCode(order).toLowerCase().includes(ticketSearch.value.trim().toLowerCase());
 });
 
  
@@ -923,7 +874,14 @@ function renderStaffOrders() {
 
     document.getElementById("staffOrderStatus").textContent =
 
-        visibleOrders.length ? "" : "No orders in this view.";
+        visibleOrders.length ? "" : ticketSearch.value.trim() ? "No matching tickets." : ({
+            all: "No active orders.",
+            "Awaiting Payment": "No orders awaiting payment.",
+            Pending: "No new orders.",
+            Preparing: "No orders being prepared.",
+            Ready: "No orders ready for pickup.",
+            history: "No order history."
+        })[orderFilter];
 
 }
 
@@ -958,7 +916,7 @@ function showOrderDetails(order) {
     staffOrderDetailsContent.innerHTML = `
         <div class="order-details-card">
 
-            <h3>Order #${order.order_id}</h3>
+            <h3>Order #${ticketCode(order)}</h3>
 
             <p><strong>Customer:</strong> ${order.customer || "Unknown Customer"}</p>
 
@@ -1011,7 +969,6 @@ viewDetailsButton.className = "view-order-details-btn";
 
 viewDetailsButton.addEventListener("click", () => {
     showOrderDetails(order);
-    card.appendChild(viewDetailsButton);
 });
 
     const card = document.createElement("article");
@@ -1020,7 +977,7 @@ viewDetailsButton.addEventListener("click", () => {
 
  
 
-    const code = `ORD-${order.order_id.slice(0, 8).toUpperCase()}`;
+    const code = ticketCode(order);
 
  
 
@@ -1102,6 +1059,38 @@ viewDetailsButton.addEventListener("click", () => {
 
         row.append(image, name, amount);
 
+        if (order.order_status === "Preparing") {
+            const controls = document.createElement("div");
+            controls.className = "item-preparation-controls";
+
+            if (item.is_prepared === true) {
+                const badge = document.createElement("span");
+                badge.className = "item-preparation";
+                badge.dataset.prepared = "true";
+                badge.textContent = "✓ Prepared";
+                controls.appendChild(badge);
+
+                const undo = document.createElement("button");
+                undo.type = "button";
+                undo.className = "item-preparation-undo";
+                undo.textContent = "×";
+                undo.title = "Undo preparation";
+                undo.setAttribute("aria-label", `Undo preparation for ${item.product_name}`);
+                undo.addEventListener("click", () => setItemPrepared(order, item, undo));
+                controls.appendChild(undo);
+            } else {
+                const itemButton = document.createElement("button");
+                itemButton.type = "button";
+                itemButton.className = "item-preparation";
+                itemButton.dataset.prepared = "false";
+                itemButton.textContent = "Click when prepared";
+                itemButton.setAttribute("aria-label", `Mark ${item.product_name} as prepared`);
+                itemButton.addEventListener("click", () => setItemPrepared(order, item, itemButton));
+                controls.appendChild(itemButton);
+            }
+            row.appendChild(controls);
+        }
+
         card.querySelector("ul").appendChild(row);
 
     }
@@ -1132,121 +1121,20 @@ viewDetailsButton.addEventListener("click", () => {
 
  
 
-    if (!next) return card;
+    actions.appendChild(viewDetailsButton);
 
- 
-
-    // Cancel order button
-
-    const cancel = document.createElement("button");
-
-    cancel.type = "button";
-
-    cancel.className = "order-cancel";
-
-    cancel.textContent = "Cancel";
-
- 
-
-    cancel.addEventListener("click", () => {
-
-        if (window.confirm(`Cancel ${code}?`)) {
-
-            changeOrderStatus(order, "Cancelled", actions);
-
+    if (order.order_status === "Awaiting Payment") {
+        if (payment?.payment_method === "Cash" && payment.payment_status === "Pending" && payment.is_simulated === true) {
+            const confirmPayment = document.createElement("button");
+            confirmPayment.type = "button";
+            confirmPayment.className = "order-verify";
+            confirmPayment.textContent = "Confirm Payment";
+            confirmPayment.addEventListener("click", () => verifyStaffPayment(order, actions));
+            actions.appendChild(confirmPayment);
         }
-
-    });
-
- 
-
-    actions.appendChild(cancel);
-
- 
-
-    // Verify simulated payment for pending orders
-
-    if (
-
-        order.order_status === "Pending" &&
-
-        payment &&
-
-        payment.payment_status === "Pending" &&
-
-        payment.is_simulated === true
-
-    ) {
-
-        const verifyPayment = document.createElement("button");
-
-        verifyPayment.type = "button";
-
-        verifyPayment.className = "order-verify";
-
-        verifyPayment.textContent = "Verify Payment";
-
- 
-
-        verifyPayment.addEventListener("click", () => {
-
-            verifyStaffPayment(order, actions);
-
-        });
-
- 
-
-        actions.appendChild(verifyPayment);
-
+        return card;
     }
-
- 
-
-    // Verify customer's ticket when order is Ready
-
-    if (order.order_status === "Ready") {
-
-        const verifyTicket = document.createElement("button");
-
-        verifyTicket.type = "button";
-
-        verifyTicket.className = "order-verify";
-
-        verifyTicket.textContent = "Verify Ticket";
-
- 
-
-        verifyTicket.addEventListener("click", () => {
-
-            const reference = window.prompt(
-
-                "Enter the full order reference from the customer's digital ticket."
-
-            );
-
- 
-
-            if (reference === null) return;
-
- 
-
-            const matches = reference.trim().toLowerCase() === order.order_id.toLowerCase();
-
- 
-
-            document.getElementById("staffOrderFeedback").textContent = matches
-
-                ? `Ticket matches ${code}.`
-
-                : `Ticket does not match ${code}.`;
-
-        });
-
- 
-
-        actions.appendChild(verifyTicket);
-
-    }
+    if (!next) return card;
 
  
 
@@ -1269,10 +1157,25 @@ viewDetailsButton.addEventListener("click", () => {
     advance.type = "button";
 
     advance.textContent = next[1];
+    if (order.order_status === "Preparing") {
+        const preparedCount = order.items.filter(item => item.is_prepared === true).length;
+        const allPrepared = order.items.length > 0 && preparedCount === order.items.length;
+        const progress = document.createElement("p");
+        progress.className = "preparation-progress";
+        progress.textContent = `${preparedCount} / ${order.items.length} items prepared`;
+        actions.before(progress);
+        advance.disabled = !allPrepared || !isPaid;
+        advance.classList.add("mark-ready");
+        if (advance.disabled) advance.title = "Prepare all items before marking this order ready.";
+    }
 
  
 
     advance.addEventListener("click", () => {
+
+        if (next[0] === "Completed" && !window.confirm(
+            `Confirm that order ${ticketCode(order)} has been collected by the customer.`
+        )) return;
 
         changeOrderStatus(order, next[0], actions);
 
@@ -1282,7 +1185,7 @@ viewDetailsButton.addEventListener("click", () => {
 
          actions.appendChild(advance);
 
-        card.appendChild(viewDetailsButton);
+
 
         return card;
 
@@ -1297,6 +1200,26 @@ viewDetailsButton.addEventListener("click", () => {
 // ==========================================
 
  
+
+async function setItemPrepared(order, item, button) {
+    const feedback = document.getElementById("staffOrderFeedback");
+    if (updatingOrder || loadingOrders) return;
+    updatingOrder = true;
+    button.disabled = true;
+    try {
+        const { error } = await supabase.rpc("staff_set_item_prepared", {
+            p_order_item_id: item.order_item_id,
+            p_is_prepared: item.is_prepared !== true
+        });
+        if (error) throw error;
+        feedback.textContent = `${item.product_name}: ${item.is_prepared ? "Preparing" : "Prepared"}.`;
+    } catch (error) {
+        feedback.textContent = error.message || "Unable to update item.";
+    } finally {
+        updatingOrder = false;
+        await loadStaffOrders();
+    }
+}
 
 async function verifyStaffPayment(order, actions) {
 
@@ -1316,7 +1239,7 @@ async function verifyStaffPayment(order, actions) {
 
     const confirmed = window.confirm(
 
-        `Verify the simulated payment for ORD-${order.order_id.slice(0, 8).toUpperCase()}?`
+        `Confirm the simulated cash payment for ${ticketCode(order)} (${orderMoney.format(order.total_amount)})?`
 
     );
 

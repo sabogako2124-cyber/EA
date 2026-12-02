@@ -901,3 +901,13 @@ button { cursor: pointer; }
 .alert-details {
     padding-right: 30px;
 }
+
+/* Demo online payment */
+.qr-payment-panel { max-width: 520px; margin: 18px auto 0; text-align: center; padding: 24px; }
+.qr-payment-panel h3 { margin: 0 0 8px; font-size: 20px; }
+.qr-payment-amount { display: block; font-size: 28px; }
+.qr-payment-panel img { display: block; margin: 16px auto 10px; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+.qr-demo-badge { display: inline-block; border-radius: 6px; padding: 6px 10px; background: #fff3c4; color: #735500; font-size: 11px; font-weight: 800; }
+.qr-payment-panel p { font-size: 13px; line-height: 1.5; }
+.qr-cancel { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+.qr-cancel:disabled { opacity: .5; cursor: default; }

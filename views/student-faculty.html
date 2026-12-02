@@ -216,6 +216,15 @@
                     <label class="checkout-card payment-choice"><span aria-hidden="true">💚</span><strong>Maya</strong><input name="payment" type="radio" value="Maya"></label>
                     <label class="checkout-card payment-choice"><span aria-hidden="true">🏦</span><strong>GoTyme Bank</strong><input name="payment" type="radio" value="GoTyme"></label>
                 </fieldset>
+                <section id="qr-payment-panel" class="checkout-card qr-payment-panel" hidden aria-labelledby="qr-payment-title">
+                    <h3 id="qr-payment-title">Online Payment</h3>
+                    <strong id="qr-payment-amount" class="qr-payment-amount"></strong>
+                    <img id="qr-payment-image" width="220" height="220" alt="Demo QR code; contains sample text, not payment information">
+                    <span class="qr-demo-badge">DEMO QR — NOT PAYABLE</span>
+                    <p>Scan with your phone camera to view the demo text. Then simulate a successful payment below.</p>
+                    <p class="payment-note">No real wallet transaction will occur.</p>
+                    <button type="button" id="qr-cancel" class="qr-cancel">Cancel / Change payment method</button>
+                </section>
                 <p class="payment-note">All payment methods are simulated. No money will be collected.</p>
                 <div id="checkout-status" role="status"></div>
                 <button type="submit" id="confirm-payment" class="primary-btn" disabled>Select a payment method</button>
@@ -223,12 +232,12 @@
         </section>
 
         <section id="ticket-page" class="page secondary-page" hidden>
-            <div class="checkout-heading"><h2>Digital Ticket</h2></div>
+            <div class="checkout-heading"><h2 id="ticket-heading">Digital Ticket</h2></div>
             <article class="checkout-card digital-ticket">
                 <header>
                     <p>STI Café Global City</p>
                     <h3 id="ticket-code"></h3>
-                    <p role="status">✓ Simulated payment confirmed</p>
+                    <p id="ticket-confirmation" role="status"></p>
                 </header>
                 <div class="ticket-body">
                     <h4>Order items</h4>
